@@ -10,7 +10,6 @@
   <title>技術士(建設部門) 論文対策App</title>
   <link rel="manifest" href="./manifest.json" />
   <style>
-    /* リセット・基本レイアウト（iPhone Safari / PWA 最適化） */
     :root {
       --bg-main: #f8fafc;
       --bg-surface: #ffffff;
@@ -54,7 +53,6 @@
       flex-direction: column;
     }
 
-    /* 最上部コンパクトバー */
     .top-bar {
       background-color: var(--bg-header);
       color: var(--text-light);
@@ -149,7 +147,6 @@
       color: #e2e8f0;
     }
 
-    /* 展開詳細ドロワー */
     .detail-drawer {
       margin-top: 6px;
       padding: 8px;
@@ -201,7 +198,6 @@
       font-size: 12px;
     }
 
-    /* 骨子挿入バー */
     .snippet-bar {
       display: flex;
       align-items: center;
@@ -234,7 +230,6 @@
       color: #fff;
     }
 
-    /* メイン執筆エリア（画面の大半を占有） */
     .editor-container {
       flex: 1 1 auto;
       display: flex;
@@ -257,7 +252,6 @@
       font-family: inherit;
     }
 
-    /* 最下部ステータス＆アクションバー */
     .bottom-bar {
       background: var(--bg-surface);
       border-top: 1px solid var(--border);
@@ -342,7 +336,6 @@
       border-color: var(--accent);
     }
 
-    /* モーダル共通 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -509,7 +502,6 @@
   </style>
 </head>
 <body>
-  <!-- 最上部：コンパクト出題バー -->
   <header class="top-bar" id="topBar">
     <div class="top-row">
       <div class="mode-switch" role="tablist" aria-label="出題モード">
@@ -534,7 +526,6 @@
       <span class="q-summary-text" id="qSummaryText">読み込み中...</span>
     </div>
 
-    <!-- 折りたたみ詳細パネル -->
     <div class="detail-drawer hidden" id="detailDrawer">
       <div class="detail-meta">
         <span id="qSource">出典: -</span>
@@ -550,18 +541,16 @@
     </div>
   </header>
 
-  <!-- 骨子・記号ワンタップ挿入バー（Bluetoothキーボード補助） -->
   <nav class="snippet-bar" aria-label="骨子テンプレート挿入">
-    <button type="button" class="chip-btn" data-insert="　">字下げ</button>
+    <button type="button" class="chip-btn" data-insert=" ">字下げ</button>
     <button type="button" class="chip-btn" data-insert="１．現状と課題&#10;（１）">１．課題</button>
-    <button type="button" class="chip-btn" data-insert="２．最も重要な課題と解決策&#10;（１）最も重要な課題&#10;　">２．解決策</button>
-    <button type="button" class="chip-btn" data-insert="３．新たに生じるリスクと対策&#10;（１）リスク&#10;　">３．リスク</button>
-    <button type="button" class="chip-btn" data-insert="４．業務遂行上の留意点・要件&#10;（１）技術者倫理の観点&#10;　">４．留意点</button>
+    <button type="button" class="chip-btn" data-insert="２．最も重要な課題と解決策&#10;（１）最も重要な課題&#10; ">２．解決策</button>
+    <button type="button" class="chip-btn" data-insert="３．新たに生じるリスクと対策&#10;（１）リスク&#10; ">３．リスク</button>
+    <button type="button" class="chip-btn" data-insert="４．業務遂行上の留意点・要件&#10;（１）技術者倫理の観点&#10; ">４．留意点</button>
     <button type="button" class="chip-btn" data-insert="・">・</button>
     <button type="button" class="chip-btn" data-insert="「」">「」</button>
   </nav>
 
-  <!-- メイン執筆エリア（画面の大半を占有） -->
   <main class="editor-container">
     <textarea
       id="essayEditor"
@@ -573,7 +562,6 @@
     ></textarea>
   </main>
 
-  <!-- 最下部：文字数・原稿用紙換算・保存/出力バー -->
   <footer class="bottom-bar">
     <div class="stats-group">
       <div class="char-counter">
@@ -592,7 +580,6 @@
     </div>
   </footer>
 
-  <!-- 一時保存履歴モーダル -->
   <div class="modal-backdrop hidden" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
     <div class="modal-card">
       <div class="modal-header">
@@ -609,7 +596,6 @@
     </div>
   </div>
 
-  <!-- テキスト出力モーダル -->
   <div class="modal-backdrop hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
     <div class="modal-card">
       <div class="modal-header">
@@ -632,12 +618,7 @@
   </div>
 
   <script>
-    /**
-     * 技術士第二次試験（建設部門）問題データベース
-     * mode: "past"（過去問準拠・本番形式） | "mini"（ミニ問題・スキマ時間演習用）
-     */
     const QUESTIONS_DB = [
-      // ================= 過去問準拠（本番形式） =================
       {
         id: "past-1-infra-aging",
         mode: "past",
@@ -719,8 +700,6 @@
 （３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。`,
         hint: "観点例：①建設資材の低炭素化（高炉セメント・CO2吸収型コンクリート・中温化アスファルト）、②施工機械の電動化・水素化と最適運行管理、③構造物の長寿命化・既存ストック有効活用によるLCC・LCCO2削減。"
       },
-
-      // ================= ミニ問題（スキマ時間・骨子トレーニング用） =================
       {
         id: "mini-1-kadai-3",
         mode: "mini",
@@ -793,9 +772,6 @@ ICT施工や基準点測量で活用されるネットワーク型RTK-GNSS測量
       }
     ];
 
-    /**
-     * 技術士(建設部門) 論文対策App メインロジック
-     */
     (function () {
       "use strict";
 
@@ -917,8 +893,7 @@ ICT施工や基準点測量で活用されるネットワーク型RTK-GNSS測量
       }
 
       function countEssayChars(text) {
-        return (text || "").replace(/?
-/g, "").length;
+        return (text || "").replace(/\r?\n/g, "").length;
       }
 
       function syncQuestionList(forceFirst) {
@@ -1125,8 +1100,7 @@ ICT施工や基準点測量で活用されるネットワーク型RTK-GNSS測量
           "========================================",
           "",
           essay
-        ].join("
-");
+        ].join("\n");
       }
 
       function updateExportPreview() {
@@ -1225,7 +1199,7 @@ ICT施工や基準点測量で活用されるネットワーク型RTK-GNSS測量
         el.essayEditor.addEventListener("keydown", (e) => {
           if (e.key === "Tab") {
             e.preventDefault();
-            insertAtCursor(el.essayEditor, "　");
+            insertAtCursor(el.essayEditor, " ");
           }
           if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
             e.preventDefault();
