@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="技術士(建設部門) 論文対策App" />
+  <title>技術士(建設部門) 論文対策App</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- 最上部：コンパクト出題バー -->
+  <header class="top-bar" id="topBar">
+    <div class="top-row">
+      <div class="mode-switch" role="tablist" aria-label="出題モード">
+        <button type="button" class="mode-btn active" data-mode="past" id="btnModePast">過去問準拠</button>
+        <button type="button" class="mode-btn" data-mode="mini" id="btnModeMini">ミニ問題</button>
+      </div>
+
+      <select id="categorySelect" class="compact-select" aria-label="科目選択">
+        <option value="ALL">全科目</option>
+        <option value="Ⅰ">必須Ⅰ</option>
+        <option value="Ⅱ-1">選択Ⅱ-1</option>
+        <option value="Ⅱ-2">選択Ⅱ-2</option>
+        <option value="Ⅲ">選択Ⅲ</option>
+      </select>
+
+      <button type="button" class="icon-btn" id="btnNextQuestion" title="次の問題">次題</button>
+      <button type="button" class="icon-btn" id="btnToggleDetail" aria-expanded="false">詳細▼</button>
+    </div>
+
+    <div class="summary-row" id="summaryRow" title="タップして問題詳細を開閉">
+      <span class="badge" id="qBadge">必須Ⅰ</span>
+      <span class="q-summary-text" id="qSummaryText">読み込み中...</span>
+    </div>
+
+    <!-- 折りたたみ詳細パネル -->
+    <div class="detail-drawer hidden" id="detailDrawer">
+      <div class="detail-meta">
+        <span id="qSource">出典: -</span>
+        <span id="qTargetChars">目標字数: 1,800字 (3枚)</span>
+      </div>
+      <div class="detail-body" id="qFullText"></div>
+      <div class="detail-hint">
+        <strong>骨子ヒント:</strong> <span id="qHintText"></span>
+      </div>
+      <div class="detail-actions">
+        <select id="questionPicker" class="full-select" aria-label="問題一覧から選択"></select>
+      </div>
+    </div>
+  </header>
+
+  <!-- 骨子・記号ワンタップ挿入バー（Bluetoothキーボード補助） -->
+  <nav class="snippet-bar" aria-label="骨子テンプレート挿入">
+    <button type="button" class="chip-btn" data-insert="　">字下げ</button>
+    <button type="button" class="chip-btn" data-insert="１．現状と課題&#10;（１）">１．課題</button>
+    <button type="button" class="chip-btn" data-insert="２．最も重要な課題と解決策&#10;（１）最も重要な課題&#10;　">２．解決策</button>
+    <button type="button" class="chip-btn" data-insert="３．新たに生じるリスクと対策&#10;（１）リスク&#10;　">３．リスク</button>
+    <button type="button" class="chip-btn" data-insert="４．業務遂行上の留意点・要件&#10;（１）技術者倫理の観点&#10;　">４．留意点</button>
+    <button type="button" class="chip-btn" data-insert="・">・</button>
+    <button type="button" class="chip-btn" data-insert="「」">「」</button>
+  </nav>
+
+  <!-- メイン執筆エリア（画面の大半を占有） -->
+  <main class="editor-container">
+    <textarea
+      id="essayEditor"
+      class="essay-textarea"
+      placeholder="ここに論文を入力してください（Tabキーで全角字下げ、Cmd/Ctrl+Sで一時保存）..."
+      spellcheck="false"
+      autocapitalize="off"
+      autocomplete="off"
+    ></textarea>
+  </main>
+
+  <!-- 最下部：文字数・原稿用紙換算・保存/出力バー -->
+  <footer class="bottom-bar">
+    <div class="stats-group">
+      <div class="char-counter">
+        <strong id="charCount">0</strong> / <span id="maxCharCount">1800</span>字
+        <span class="sheet-count">(<span id="sheetCount">0.0</span> / <span id="maxSheetCount">3.0</span>枚)</span>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="action-group">
+      <span class="autosave-indicator" id="autosaveStatus">自動保存済</span>
+      <button type="button" class="foot-btn" id="btnSaveHistory">一時保存</button>
+      <button type="button" class="foot-btn primary" id="btnExportModal">出力</button>
+    </div>
+  </footer>
+
+  <!-- 一時保存履歴モーダル -->
+  <div class="modal-backdrop hidden" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="historyModalTitle">一時保存・スナップショット履歴</h2>
+        <button type="button" class="close-btn" id="closeHistoryModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="snapshot-create-row">
+          <input type="text" id="snapshotMemoInput" class="text-input" placeholder="メモ（例：骨子作成完了、8割完成）" />
+          <button type="button" class="action-btn primary" id="btnCreateSnapshot">現在を保存</button>
+        </div>
+        <ul class="history-list" id="historyList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- テキスト出力モーダル -->
+  <div class="modal-backdrop hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="exportModalTitle">論文テキスト出力</h2>
+        <button type="button" class="close-btn" id="closeExportModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="checkbox-label">
+          <input type="checkbox" id="chkIncludeHeader" checked />
+          問題文・日時・文字数ヘッダを含める
+        </label>
+        <textarea id="exportPreview" class="export-preview" readonly></textarea>
+        <div class="export-actions">
+          <button type="button" class="action-btn" id="btnCopyText">クリップボードにコピー</button>
+          <button type="button" class="action-btn primary" id="btnDownloadTxt">.txt ファイルを保存</button>
+        </div>
+        <p class="toast-msg" id="exportToast"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="./questions.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "技術士(建設部門) 論文対策App",
+  "short_name": "技術士論文App",
+  "description": "技術士第二次試験（建設部門）の論文演習用Webアプリ。iPhone＋Bluetoothキーボード対応。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "ja"
+}
