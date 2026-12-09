@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <meta name="theme-color" content="#020617" />
+  <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-title" content="技術士(建設部門) 論文対策App" />
   <title>技術士(建設部門) 論文対策App</title>
   <style>
@@ -44,22 +44,42 @@
       padding: 0;
     }
 
-    html, body {
+    html {
       height: 100%;
       width: 100%;
       overflow: hidden;
-      background-color: var(--bg-header);
+      background-color: #000000;
+    }
+
+    body {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-surface);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
       display: flex;
       flex-direction: column;
     }
 
-    /* 最上部コンパクトバー（横画面の左右ノッチ・ダイナミックアイランド回避対応） */
+    /* 縦画面時のノッチ・ステータスバー領域を純黒で遮蔽しぼやけを防止 */
+    .notch-shield {
+      background-color: #000000;
+      height: var(--safe-top);
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    /* 最上部コンパクトバー（横画面の左右ノッチ回避対応） */
     .top-bar {
       background-color: var(--bg-header);
       color: var(--text-light);
-      padding-top: calc(6px + var(--safe-top));
+      padding-top: 6px;
       padding-bottom: 6px;
       padding-left: calc(10px + var(--safe-left));
       padding-right: calc(10px + var(--safe-right));
@@ -161,7 +181,7 @@
       border-radius: 6px;
       font-size: 12.5px;
       line-height: 1.5;
-      max-height: 46dvh;
+      max-height: 45vh;
       overflow-y: auto;
       border: 1px solid #334155;
     }
@@ -205,7 +225,7 @@
       font-size: 12px;
     }
 
-    /* 骨子挿入バー（横画面の左右ノッチ回避対応） */
+    /* 骨子挿入バー */
     .snippet-bar {
       display: flex;
       align-items: center;
@@ -241,7 +261,7 @@
       color: #fff;
     }
 
-    /* メイン執筆エリア（画面の大半を占有・左右セーフエリア確保） */
+    /* メイン執筆エリア */
     .editor-container {
       flex: 1 1 auto;
       display: flex;
@@ -267,7 +287,7 @@
       font-family: inherit;
     }
 
-    /* 最下部ステータス＆アクションバー（左右ノッチ・下部ホームバー対応） */
+    /* 最下部ステータス＆アクションバー */
     .bottom-bar {
       background: var(--bg-surface);
       border-top: 1px solid var(--border);
@@ -355,7 +375,7 @@
       border-color: var(--accent);
     }
 
-    /* モーダル共通（左右ノッチ対応） */
+    /* モーダル共通 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -379,7 +399,7 @@
       color: var(--text-main);
       width: 100%;
       max-width: 540px;
-      max-height: 82dvh;
+      max-height: 82vh;
       border-radius: 10px;
       display: flex;
       flex-direction: column;
@@ -525,6 +545,8 @@
   </style>
 </head>
 <body>
+  <div class="notch-shield" aria-hidden="true"></div>
+
   <header class="top-bar" id="topBar">
     <div class="top-row">
       <div class="mode-switch" role="tablist" aria-label="出題モード">
@@ -819,7 +841,18 @@
         exportToast: document.getElementById("exportToast")
       };
 
+      // iOSの画面回転（横→縦）時にビューポート高さとスクロール位置を強制補正
+      function syncViewportLayout() {
+        window.scrollTo(0, 0);
+        if (window.visualViewport) {
+          document.body.style.height = window.visualViewport.height + "px";
+        } else {
+          document.body.style.height = window.innerHeight + "px";
+        }
+      }
+
       function init() {
+        syncViewportLayout();
         loadFromStorage();
         bindEvents();
         syncQuestionList(false);
@@ -1132,6 +1165,16 @@
       }
 
       function bindEvents() {
+        // 画面回転・リサイズ時のズレ防止
+        window.addEventListener("resize", syncViewportLayout);
+        window.addEventListener("orientationchange", () => {
+          setTimeout(syncViewportLayout, 80);
+          setTimeout(syncViewportLayout, 300);
+        });
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener("resize", syncViewportLayout);
+        }
+
         el.btnModePast.addEventListener("click", () => {
           saveDrafts();
           state.mode = "past";
