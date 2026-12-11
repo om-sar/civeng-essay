@@ -8,6 +8,8 @@
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-title" content="技術士(建設部門) 論文対策App" />
   <title>技術士(建設部門) 論文対策App</title>
+  <!-- PDF.js CDN (PDFアップロード時のテキスト自動抽出用・オフライン時はフォールバック) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
       --bg-main: #f8fafc;
@@ -27,15 +29,13 @@
       --safe-right: env(safe-area-inset-right, 0px);
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg-main: #0b1120;
-        --bg-surface: #1e293b;
-        --bg-header: #020617;
-        --text-main: #f1f5f9;
-        --text-muted: #94a3b8;
-        --border: #334155;
-      }
+    body.dark-mode {
+      --bg-main: #0b1120;
+      --bg-surface: #1e293b;
+      --bg-header: #020617;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
     }
 
     * {
@@ -345,6 +345,41 @@
       flex-shrink: 0;
     }
 
+    .theme-toggle-btn {
+      background: var(--bg-main);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 32px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    body.dark-mode .theme-toggle-btn {
+      color: #fbbf24;
+      border-color: #475569;
+    }
+
+    .theme-toggle-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    body.dark-mode .theme-toggle-btn svg {
+      fill: rgba(251, 191, 36, 0.2);
+    }
+
     .stats-group {
       flex: 1;
       min-width: 0;
@@ -537,6 +572,30 @@
       color: var(--text-main);
     }
 
+    .pdf-upload-area {
+      border: 1.5px dashed var(--accent);
+      background: var(--bg-main);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pdf-upload-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pdf-status-text {
+      font-size: 11.5px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
     .action-btn {
       padding: 7px 12px;
       font-size: 13px;
@@ -646,18 +705,18 @@
   <header class="top-bar" id="topBar">
     <div class="top-row">
       <div class="mode-switch" role="tablist" aria-label="出題モード">
-        <button type="button" class="mode-btn active" data-mode="past" id="btnModePast">0902過去問</button>
+        <button type="button" class="mode-btn active" data-mode="past" id="btnModePast">過去問(建設)</button>
         <button type="button" class="mode-btn" data-mode="mini" id="btnModeMini">ミニ</button>
         <button type="button" class="mode-btn" data-mode="custom" id="btnModeCustom">追加問題</button>
       </div>
 
       <select id="yearSelect" class="compact-select" aria-label="年度選択">
-        <option value="ALL">直近5年</option>
         <option value="R8">令和8年</option>
         <option value="R7">令和7年</option>
         <option value="R6">令和6年</option>
         <option value="R5">令和5年</option>
         <option value="R4">令和4年</option>
+        <option value="ALL">全年度(5年)</option>
       </select>
 
       <select id="categorySelect" class="compact-select" aria-label="科目選択">
@@ -670,7 +729,7 @@
 
       <div class="spacer"></div>
 
-      <button type="button" class="icon-btn accent-outline" id="btnWebImport" title="技術士会Web過去問取得・追加">Web取得</button>
+      <button type="button" class="icon-btn accent-outline" id="btnWebImport" title="技術士会PDFアップロード・問題追加">PDF追加</button>
       <button type="button" class="icon-btn" id="btnNextQuestion" title="次の問題">次題</button>
       <button type="button" class="icon-btn" id="btnToggleDetail" aria-expanded="false">詳細▼</button>
     </div>
@@ -693,7 +752,7 @@
       <div class="detail-actions">
         <select id="questionPicker" class="full-select" aria-label="問題一覧から選択"></select>
         <div class="drawer-sub-btns">
-          <button type="button" class="icon-btn accent-outline" id="btnDrawerWebImport">＋ Web過去問(他分野/R3以前)を追加</button>
+          <button type="button" class="icon-btn accent-outline" id="btnDrawerWebImport">＋ 過去問PDFアップロード・問題追加</button>
           <button type="button" class="icon-btn hidden" id="btnDeleteCustom" style="color:#fca5a5;border-color:#ef4444;">この追加問題を削除</button>
         </div>
       </div>
@@ -722,6 +781,14 @@
   </main>
 
   <footer class="bottom-bar">
+    <button type="button" class="theme-toggle-btn" id="btnToggleTheme" title="ダークモード切替" aria-label="ダークモード切替">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 18h6" />
+        <path d="M10 22h4" />
+        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+      </svg>
+    </button>
+
     <div class="stats-group">
       <div class="char-counter">
         <strong id="charCount">0</strong> / <span id="maxCharCount">1800</span>字
@@ -739,20 +806,29 @@
     </div>
   </footer>
 
-  <!-- 技術士会Web過去問参照・テキスト取込モーダル -->
+  <!-- 過去問PDFアップロード・問題追加モーダル -->
   <div class="modal-backdrop hidden" id="webImportModal" role="dialog" aria-modal="true" aria-labelledby="webImportModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <h2 id="webImportModalTitle">技術士会Web過去問 取得・問題追加</h2>
+        <h2 id="webImportModalTitle">過去問PDFアップロード・問題追加</h2>
         <button type="button" class="close-btn" id="closeWebImportModal">✕</button>
       </div>
       <div class="modal-body">
-        <div class="info-box">
-          <strong>使い方（他分野・令和3年度以前・実問題文の取込）:</strong><br>
-          1. 下のボタンから<strong>日本技術士会「09 建設部門 過去問題」公式ページ</strong>を別タブで開き、対象の科目・年度のPDFを表示します。<br>
-          2. PDFから問題文をコピーし、下のフォームに貼り付けて保存すると「追加問題」タブからいつでも演習できます。
-          <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
-            <a href="https://www.engineer.or.jp/c_categories/index02022229.html" target="_blank" rel="noopener noreferrer" class="action-btn primary">技術士会 建設部門 過去問ページを開く ↗</a>
+        <div class="pdf-upload-area">
+          <div class="pdf-upload-row">
+            <div>
+              <strong style="font-size:13px;">PDFファイルから本文を自動抽出</strong>
+              <div style="font-size:11px; color:var(--text-muted);">技術士会から保存したPDF（.pdf）またはテキスト（.txt）を選択</div>
+            </div>
+            <label class="action-btn primary" style="cursor:pointer;">
+              ファイルを選択
+              <input type="file" id="pdfFileInput" accept=".pdf,.txt,application/pdf,text/plain" style="display:none;" />
+            </label>
+          </div>
+          <div id="pdfStatusText" class="pdf-status-text"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:2px; border-top:1px solid var(--border); padding-top:6px;">
+            <span style="font-size:11px; color:var(--text-muted);">未ダウンロードの場合：</span>
+            <a href="https://www.engineer.or.jp/c_categories/index02022229.html" target="_blank" rel="noopener noreferrer" style="font-size:11.5px; color:var(--accent); font-weight:600;">技術士会 09建設部門 過去問一覧 ↗</a>
           </div>
         </div>
 
@@ -817,8 +893,8 @@
           </div>
 
           <div class="form-group full">
-            <label class="form-label" for="impFullText">問題文（PDFからコピーした本文を貼り付け）</label>
-            <textarea id="impFullText" class="modal-textarea" placeholder="ここにPDFからコピーした問題文を貼り付けてください..."></textarea>
+            <label class="form-label" for="impFullText">問題文（PDFアップロードで自動抽出・不要箇所は編集可）</label>
+            <textarea id="impFullText" class="modal-textarea" placeholder="PDFを選択するとここに問題文が自動展開されます（直接貼り付けも可）..."></textarea>
           </div>
 
           <div class="form-group full">
@@ -875,6 +951,12 @@
   </div>
 
   <script>
+    // PDF.js ワーカー設定
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
     // 試験制度改正後 直近5年分（令和8年度〜令和4年度）：必須Ⅰ ＋ 0902 鋼構造及びコンクリート
     const DEFAULT_QUESTIONS_DB = [
       // ==================== 令和8年度 ====================
@@ -886,7 +968,12 @@
         source: "令和8年度 09建設部門 必須科目Ⅰ 準拠",
         maxChars: 1800,
         summary: "【必須Ⅰ】インフラの戦略的維持管理・更新と予防保全型メンテナンスへの本格転換",
-        fullText: "我が国の社会資本は高度経済成長期以降に整備された施設が急速に高齢化しており、老朽化に伴う事故リスクの増大や維持管理・更新費用の増大が深刻化している。限られた予算と技術者数の制約下で、地域の安全・安心を確保し続けるためには、従来の事後保全から予防保全型メンテナンスへ本格的に転換し、持続的なインフラマネジメントを実現する必要がある。\nこのような状況を踏まえ、以下の問いに答えよ。\n（１）インフラの予防保全型メンテナンスへの転換と持続的な維持管理を実現するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。\n（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
+        fullText: "我が国の社会資本は高度経済成長期以降に整備された施設が急速に高齢化しており、老朽化に伴う事故リスクの増大や維持管理・更新費用の増大が深刻化している。限られた予算と技術者数の制約下で、地域の安全・安心を確保し続けるためには、従来の事後保全から予防保全型メンテナンスへ本格的に転換し、持続的なインフラマネジメントを実現する必要がある。
+このような状況を踏まえ、以下の問いに答えよ。
+（１）インフラの予防保全型メンテナンスへの転換と持続的な維持管理を実現するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。
+（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
         hint: "観点例：①点検・診断の高度化・省人化（AI画像解析・非破壊検査・BIM/CIM連携）、②アセットマネジメントに基づく長寿命化・集約再編、③広域連携・包括的民間委託による担い手確保。"
       },
       {
@@ -908,7 +995,10 @@
         source: "令和8年度 0902鋼構造及びコンクリート 選択科目Ⅱ-2 準拠",
         maxChars: 1200,
         summary: "【0902 Ⅱ-2】供用中の重交通道路橋におけるRC床版の急速取替え工事の計画・施工管理",
-        fullText: "供用開始から50年以上が経過した重交通路線の鋼桁橋において、大型車両の輪荷重と凍結防止剤散布による複合劣化（土砂化・塩害）が進行した既設RC床版を、プレキャストPC床版へ全面取替えする工事の担当責任者となった。本路線は社会的影響が大きく、全面通行止め期間を極力短縮する必要がある。以下の問いに答えよ。\n（１）調査・設計および施工計画段階で検討すべき事項とその内容を述べよ。\n（２）既設床版の撤去から新設プレキャスト床版の架設・間詰め施工に至る工程において、品質確保および安全管理上工夫すべき点と留意点を述べよ。\n（３）本業務を円滑かつ確実に遂行するため、道路管理者・交通管理者・周辺住民等の関係者との調整方策について述べよ。",
+        fullText: "供用開始から50年以上が経過した重交通路線の鋼桁橋において、大型車両の輪荷重と凍結防止剤散布による複合劣化（土砂化・塩害）が進行した既設RC床版を、プレキャストPC床版へ全面取替えする工事の担当責任者となった。本路線は社会的影響が大きく、全面通行止め期間を極力短縮する必要がある。以下の問いに答えよ。
+（１）調査・設計および施工計画段階で検討すべき事項とその内容を述べよ。
+（２）既設床版の撤去から新設プレキャスト床版の架設・間詰め施工に至る工程において、品質確保および安全管理上工夫すべき点と留意点を述べよ。
+（３）本業務を円滑かつ確実に遂行するため、道路管理者・交通管理者・周辺住民等の関係者との調整方策について述べよ。",
         hint: "（１）既設鋼桁の腐食・疲労損傷調査と仮設時応力照査、昼夜連続規制・車線規制等の交通規制計画。（２）既設床版切断時の主桁フランジ損傷防止、プレキャスト床版目地部の無収縮モルタル充填性確保・養生管理。（３）迂回路案内、緊急車両動線確保、騒音・振動の事前周知。"
       },
       {
@@ -919,7 +1009,10 @@
         source: "令和8年度 0902鋼構造及びコンクリート 選択科目Ⅲ 準拠",
         maxChars: 1800,
         summary: "【0902 Ⅲ】コンクリート構造物のカーボンニュートラル実現に向けた低炭素材料・施工技術の普及展開",
-        fullText: "建設分野における2050年カーボンニュートラルの達成に向け、セメント製造時のCO2排出量が大きいコンクリート構造物では、材料・設計・施工・維持管理の各段階を通じたGHG排出量削減が強く求められている。高炉セメントやフライアッシュセメント等の混合セメント、さらにはCO2固定型コンクリート（カーボンリサイクルコンクリート）等の実用化が進む一方、品質確保や基準整備、コスト面などの課題も存在する。\n（１）コンクリート構造物の脱炭素化を推進するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
+        fullText: "建設分野における2050年カーボンニュートラルの達成に向け、セメント製造時のCO2排出量が大きいコンクリート構造物では、材料・設計・施工・維持管理の各段階を通じたGHG排出量削減が強く求められている。高炉セメントやフライアッシュセメント等の混合セメント、さらにはCO2固定型コンクリート（カーボンリサイクルコンクリート）等の実用化が進む一方、品質確保や基準整備、コスト面などの課題も存在する。
+（１）コンクリート構造物の脱炭素化を推進するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
         hint: "観点例：①材料・配合設計面（初期強度発現の遅延や中性化抵抗性への配慮）、②施工・養生面（温度ひび割れ制御・適切な湿潤養生期間の確保）、③制度・コスト・サプライチェーン面（混和材の安定供給・環境価値評価）。"
       },
 
@@ -932,7 +1025,12 @@
         source: "令和7年度 09建設部門 必須科目Ⅰ 準拠",
         maxChars: 1800,
         summary: "【必須Ⅰ】激甚化する自然災害（豪雨・巨大地震）に対するインフラの防災・減災と早期復旧体制",
-        fullText: "近年、気候変動に伴う豪雨の激甚化・頻発化に加え、南海トラフ地震や首都直下地震などの大規模地震の発生リスクが高まっている。被災時においても人命を守り、社会経済活動の停滞を最小限に抑えるためには、ハード・ソフト両面を組み合わせた事前防災対策と、発災後の迅速な被害把握・応急復旧体制の構築が不可欠である。\nこのような状況を踏まえ、以下の問いに答えよ。\n（１）激甚化する自然災害に対する社会資本の強靭化と早期復旧を実現するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。\n（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
+        fullText: "近年、気候変動に伴う豪雨の激甚化・頻発化に加え、南海トラフ地震や首都直下地震などの大規模地震の発生リスクが高まっている。被災時においても人命を守り、社会経済活動の停滞を最小限に抑えるためには、ハード・ソフト両面を組み合わせた事前防災対策と、発災後の迅速な被害把握・応急復旧体制の構築が不可欠である。
+このような状況を踏まえ、以下の問いに答えよ。
+（１）激甚化する自然災害に対する社会資本の強靭化と早期復旧を実現するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。
+（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
         hint: "観点例：①重要インフラの耐災性向上（多重防御・リダンダンシー確保）、②デジタル技術を活用した迅速な被災状況把握（衛星・UAV・センサー連携）、③地域建設業との連携・BCP強化による復旧力向上。"
       },
       {
@@ -954,7 +1052,10 @@
         source: "令和7年度 0902鋼構造及びコンクリート 選択科目Ⅱ-2 準拠",
         maxChars: 1200,
         summary: "【0902 Ⅱ-2】厳しい塩害環境下における既設PC橋の調査・診断と補修・補強設計業務",
-        fullText: "海岸線に近接して架設され、供用後40年が経過したプレストレストコンクリート（PC）道路橋において、桁下面のひび割れや錆汁、一部かぶりコンクリートの剥離が確認された。本橋の健全度を診断し、適切な補修・補強設計を行う業務の担当責任者となった。以下の問いに答えよ。\n（１）調査・診断段階で実施すべき詳細調査項目と、劣化原因・進行度およびPC鋼材腐食リスクを評価する際の検討事項を述べよ。\n（２）補修・補強工法の選定および設計にあたり、構造安全性・耐久性確保の観点から工夫すべき点と留意点を述べよ。\n（３）本業務を効率的かつ円滑に遂行するため、道路管理者・施工関係者等の関係者との調整方策について述べよ。",
+        fullText: "海岸線に近接して架設され、供用後40年が経過したプレストレストコンクリート（PC）道路橋において、桁下面のひび割れや錆汁、一部かぶりコンクリートの剥離が確認された。本橋の健全度を診断し、適切な補修・補強設計を行う業務の担当責任者となった。以下の問いに答えよ。
+（１）調査・診断段階で実施すべき詳細調査項目と、劣化原因・進行度およびPC鋼材腐食リスクを評価する際の検討事項を述べよ。
+（２）補修・補強工法の選定および設計にあたり、構造安全性・耐久性確保の観点から工夫すべき点と留意点を述べよ。
+（３）本業務を効率的かつ円滑に遂行するため、道路管理者・施工関係者等の関係者との調整方策について述べよ。",
         hint: "（１）塩化物イオン量分布測定、中性化深さ、自然電位法・分極抵抗法、X線・電磁誘導法によるPC鋼材位置・グラウト充填確認。（２）再劣化防止（断面修復＋表面被覆・電気防食・脱塩工法）、PC鋼材破断時の耐荷力照査・外ケーブル補強。（３）海上・桁下足場設置に伴う漁業関係者・河川/海岸管理者との協議。"
       },
       {
@@ -965,7 +1066,10 @@
         source: "令和7年度 0902鋼構造及びコンクリート 選択科目Ⅲ 準拠",
         maxChars: 1800,
         summary: "【0902 Ⅲ】鋼・コンクリート構造物の維持管理におけるDX（AI・ロボティクス・3次元モデル）の実装",
-        fullText: "鋼構造物およびコンクリート構造物の維持管理現場では、膨大な数の橋梁・トンネル等の点検・診断・補修を限られた技術者で確実に実施することが求められている。近年、UAVや点検支援ロボットによる近接目視代替、AIによるひび割れ・腐食の自動検出、BIM/CIMを活用した維持管理データの一元化などDX技術の導入が進みつつあるが、現場実装には多くの課題が残されている。\n（１）鋼・コンクリート構造物の維持管理DXを推進するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
+        fullText: "鋼構造物およびコンクリート構造物の維持管理現場では、膨大な数の橋梁・トンネル等の点検・診断・補修を限られた技術者で確実に実施することが求められている。近年、UAVや点検支援ロボットによる近接目視代替、AIによるひび割れ・腐食の自動検出、BIM/CIMを活用した維持管理データの一元化などDX技術の導入が進みつつあるが、現場実装には多くの課題が残されている。
+（１）鋼・コンクリート構造物の維持管理DXを推進するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
         hint: "観点例：①点検データの信頼性・定量評価（狭い桁下や鋼部材裏面の死角対応・AI誤検知抑制）、②データ標準化とライフサイクル連携（設計・施工・点検履歴の3次元モデル統合）、③技術者の診断能力維持とコスト最適化。"
       },
 
@@ -978,7 +1082,12 @@
         source: "令和6年度 09建設部門 必須科目Ⅰ 準拠",
         maxChars: 1800,
         summary: "【必須Ⅰ】気候変動による水災害の激甚化・頻発化と「流域治水」の実効性ある推進",
-        fullText: "近年の気候変動に伴い、線状降水帯の発生や台風の大型化などにより、計画規模を上回る豪雨災害が全国各地で毎年のように発生している。従来の河川管理者が行う河道掘削や堤防整備等のハード対策のみでは、被害の防止・軽減に限界があることから、流域全体のあらゆる関係者が協働して取り組む「流域治水」への転換が求められている。\nこのような状況を踏まえ、以下の問いに答えよ。\n（１）気候変動を踏まえた流域治水を実効性あるものとして推進するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。\n（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
+        fullText: "近年の気候変動に伴い、線状降水帯の発生や台風の大型化などにより、計画規模を上回る豪雨災害が全国各地で毎年のように発生している。従来の河川管理者が行う河道掘削や堤防整備等のハード対策のみでは、被害の防止・軽減に限界があることから、流域全体のあらゆる関係者が協働して取り組む「流域治水」への転換が求められている。
+このような状況を踏まえ、以下の問いに答えよ。
+（１）気候変動を踏まえた流域治水を実効性あるものとして推進するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。
+（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
         hint: "観点例：①氾濫をできるだけ防ぐ・減らす対策（ダム事前放流・田んぼダム・雨水貯留浸透）、②被害対象を減少させる対策（立地適正化・土地利用誘導）、③被害の軽減・早期復旧（リアルタイム浸水予測・タイムライン防災）。"
       },
       {
@@ -1000,7 +1109,10 @@
         source: "令和6年度 0902鋼構造及びコンクリート 選択科目Ⅱ-2 準拠",
         maxChars: 1200,
         summary: "【0902 Ⅱ-2】市街地における老朽化鋼橋の架替え（一括架設工法等）の計画・安全管理",
-        fullText: "都市部の幹線道路および交差鉄道を跨ぐ老朽化した鋼橋を、新しい鋼橋へ架け替える工事の担当責任者となった。本現場は周辺に商業施設や住宅が密集し、上空制限や作業ヤードの制約が厳しい環境にある。以下の問いに答えよ。\n（１）調査・計画段階で検討すべき事項（架設工法の選定条件を含む）とその内容を述べよ。\n（２）現場作業の工程ごとに、施工精度の確保および公衆災害・労働災害防止の観点から工夫すべき点と留意点を述べよ。\n（３）本業務を安全かつ円滑に遂行するため、鉄道事業者・道路管理者・周辺住民等の関係者との調整方策について述べよ。",
+        fullText: "都市部の幹線道路および交差鉄道を跨ぐ老朽化した鋼橋を、新しい鋼橋へ架け替える工事の担当責任者となった。本現場は周辺に商業施設や住宅が密集し、上空制限や作業ヤードの制約が厳しい環境にある。以下の問いに答えよ。
+（１）調査・計画段階で検討すべき事項（架設工法の選定条件を含む）とその内容を述べよ。
+（２）現場作業の工程ごとに、施工精度の確保および公衆災害・労働災害防止の観点から工夫すべき点と留意点を述べよ。
+（３）本業務を安全かつ円滑に遂行するため、鉄道事業者・道路管理者・周辺住民等の関係者との調整方策について述べよ。",
         hint: "（１）大ブロック一括架設工法（多軸台車・大型クレーン）や送り出し工法の比較検討、地組みヤード確保、支障物件移設。（２）架設時キャンバー・仕口精度管理、夜間作業時の線路閉鎖時間内の確実な施工完了とフェイルセーフ計画。（３）鉄道事業者との協議・保安要員配置、騒音・振動・交通規制の広報。"
       },
       {
@@ -1011,7 +1123,10 @@
         source: "令和6年度 0902鋼構造及びコンクリート 選択科目Ⅲ 準拠",
         maxChars: 1800,
         summary: "【0902 Ⅲ】鋼・コンクリート構造物の施工合理化（プレキャスト化・機械化）による生産性向上",
-        fullText: "建設業における時間外労働の上限規制の適用や熟練技能労働者の減少・高齢化を背景に、鋼構造物およびコンクリート構造物の建設現場では、現場作業の省人化と工期短縮を実現する施工の合理化が急務となっている。プレキャストコンクリート部材の活用、鉄筋のプレハブ化、鋼部材の現場溶接削減や高力ボルト接合の合理化など多様な技術があるが、普及拡大には解決すべき課題も多い。\n（１）鋼・コンクリート構造物の施工合理化を推進するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
+        fullText: "建設業における時間外労働の上限規制の適用や熟練技能労働者の減少・高齢化を背景に、鋼構造物およびコンクリート構造物の建設現場では、現場作業の省人化と工期短縮を実現する施工の合理化が急務となっている。プレキャストコンクリート部材の活用、鉄筋のプレハブ化、鋼部材の現場溶接削減や高力ボルト接合の合理化など多様な技術があるが、普及拡大には解決すべき課題も多い。
+（１）鋼・コンクリート構造物の施工合理化を推進するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
         hint: "観点例：①構造・設計の標準化（部材寸法・継手構造の統一による工場製作効率化）、②接合部の品質確保と構造一体性（プレキャスト接合部・高力ボルト軸力管理）、③輸送・揚重制約とコスト最適化。"
       },
 
@@ -1024,7 +1139,12 @@
         source: "令和5年度 09建設部門 必須科目Ⅰ 準拠",
         maxChars: 1800,
         summary: "【必須Ⅰ】インフラ老朽化対策と持続可能なメンテナンスサイクルの確立",
-        fullText: "我が国では高度経済成長期に集中的に整備された社会資本が一斉に老朽化を迎えており、今後20年間で建設後50年以上経過する施設の割合が加速度的に高くなる。一方、生産年齢人口の減少に伴う技術者不足や厳しい財政制約のもと、従来の事後保全型の維持管理を継続することは困難となっている。\nこのような状況を踏まえ、以下の問いに答えよ。\n（１）持続可能なインフラメンテナンスを実現するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。\n（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
+        fullText: "我が国では高度経済成長期に集中的に整備された社会資本が一斉に老朽化を迎えており、今後20年間で建設後50年以上経過する施設の割合が加速度的に高くなる。一方、生産年齢人口の減少に伴う技術者不足や厳しい財政制約のもと、従来の事後保全型の維持管理を継続することは困難となっている。
+このような状況を踏まえ、以下の問いに答えよ。
+（１）持続可能なインフラメンテナンスを実現するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。
+（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
         hint: "観点例：①予防保全・長寿命化（アセットマネジメント）、②新技術活用・DX（点検の効率化・省人化）、③担い手確保・広域連携（包括的民間委託）。"
       },
       {
@@ -1046,7 +1166,10 @@
         source: "令和5年度 0902鋼構造及びコンクリート 選択科目Ⅱ-2 準拠",
         maxChars: 1200,
         summary: "【0902 Ⅱ-2】既設橋梁の耐震補強工事（鋼板巻立て・支承取替え・落橋防止システム）の施工計画",
-        fullText: "大規模地震への備えとして、河川を横断する既設多径間道路橋の耐震補強工事（RC橋脚の鋼板巻立て補強、既設鋼製支承から免震・ゴム支承への取替え、および落橋防止システムの設置）の担当責任者となった。本現場は渇水期（非出水期）内に河川内作業を完了させる必要がある。以下の問いに答えよ。\n（１）調査・計画段階で検討すべき事項とその内容を述べよ。\n（２）工事の工程ごとに、構造物の安全性・品質確保および工程・安全管理上工夫すべき点と留意点を述べよ。\n（３）本業務を確実に遂行するため、河川管理者・道路管理者・施工関係者等の関係者との調整方策について述べよ。",
+        fullText: "大規模地震への備えとして、河川を横断する既設多径間道路橋の耐震補強工事（RC橋脚の鋼板巻立て補強、既設鋼製支承から免震・ゴム支承への取替え、および落橋防止システムの設置）の担当責任者となった。本現場は渇水期（非出水期）内に河川内作業を完了させる必要がある。以下の問いに答えよ。
+（１）調査・計画段階で検討すべき事項とその内容を述べよ。
+（２）工事の工程ごとに、構造物の安全性・品質確保および工程・安全管理上工夫すべき点と留意点を述べよ。
+（３）本業務を確実に遂行するため、河川管理者・道路管理者・施工関係者等の関係者との調整方策について述べよ。",
         hint: "（１）既設図面と現況の照合（鉄筋位置・地中障害物確認）、仮締切り計画と非出水期工程のクリティカルパス設定。（２）ジャッキアップ時の上部工変位・応力管理（同期制御）、無収縮モルタル・エポキシ樹脂の確実な充填。（３）河川占用条件・水位上昇時の退避基準協議、交通規制調整。"
       },
       {
@@ -1057,7 +1180,10 @@
         source: "令和5年度 0902鋼構造及びコンクリート 選択科目Ⅲ 準拠",
         maxChars: 1800,
         summary: "【0902 Ⅲ】インフラの長寿命化に向けた複合劣化（塩害・凍害・疲労・ASR）への診断と戦略的保全",
-        fullText: "厳冬期の凍結防止剤散布や沿岸部の飛来塩分、大型車の繰り返し輪荷重などにより、鋼構造物およびコンクリート構造物では複数の劣化要因が同時に作用する「複合劣化」が顕在化している。単独の劣化を前提とした従来の点検・補修手法では、早期の再劣化や想定外の耐荷力低下を招く懸念がある。\n（１）複合劣化を受ける鋼・コンクリート構造物の長寿命化を実現するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
+        fullText: "厳冬期の凍結防止剤散布や沿岸部の飛来塩分、大型車の繰り返し輪荷重などにより、鋼構造物およびコンクリート構造物では複数の劣化要因が同時に作用する「複合劣化」が顕在化している。単独の劣化を前提とした従来の点検・補修手法では、早期の再劣化や想定外の耐荷力低下を招く懸念がある。
+（１）複合劣化を受ける鋼・コンクリート構造物の長寿命化を実現するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
         hint: "観点例：①劣化メカニズムの解明と高精度診断（非破壊検査・微破壊調査の組合せによる内部変状把握）、②複合劣化に対応した高耐久補修・予防保全技術の確立、③LCC最小化に向けた予防保全型アセットマネジメント。"
       },
 
@@ -1070,7 +1196,12 @@
         source: "令和4年度 09建設部門 必須科目Ⅰ 準拠",
         maxChars: 1800,
         summary: "【必須Ⅰ】建設業の働き方改革（時間外労働上限規制）とi-Construction・生産性向上",
-        fullText: "建設産業は地域のインフラ整備や災害対応を担う「地域の守り手」として不可欠な役割を果たしているが、就業者数の減少と高齢化が進行している。2024年4月からの時間外労働の上限規制の適用も踏まえ、担い手の確保・育成と建設現場の生産性向上（i-Construction）の両立が急務となっている。\nこのような状況を踏まえ、以下の問いに答えよ。\n（１）建設現場の生産性向上と働き方改革を両立させるにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。\n（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
+        fullText: "建設産業は地域のインフラ整備や災害対応を担う「地域の守り手」として不可欠な役割を果たしているが、就業者数の減少と高齢化が進行している。2024年4月からの時間外労働の上限規制の適用も踏まえ、担い手の確保・育成と建設現場の生産性向上（i-Construction）の両立が急務となっている。
+このような状況を踏まえ、以下の問いに答えよ。
+（１）建設現場の生産性向上と働き方改革を両立させるにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。
+（４）前問（１）～（３）を業務として遂行するに当たり、技術者としての倫理、社会の持続可能性の観点から必要となる要件・留意点を述べよ。",
         hint: "観点例：①施工の省人化・自動化（ICT建機・遠隔施工）、②データ連携・フロントローディング（BIM/CIMの3次元モデル一貫活用）、③受発注者間の契約・施工時期平準化（週休2日・適正工期設定）。"
       },
       {
@@ -1092,7 +1223,10 @@
         source: "令和4年度 0902鋼構造及びコンクリート 選択科目Ⅱ-2 準拠",
         maxChars: 1200,
         summary: "【0902 Ⅱ-2】過密配筋となる大型RC構造物の充填性確保と品質管理計画",
-        fullText: "耐震基準の高度化等に伴い、鉄筋径の太径化や帯鉄筋・中間帯鉄筋の増量により過密配筋となった大型鉄筋コンクリート橋脚の施工において、担当責任者となった。鉄筋の輻輳部においてコンクリートの充填不良（ジャンカ・空隙）を防止し、所定の品質を確保する必要がある。以下の問いに答えよ。\n（１）施工計画および配合・材料選定段階で検討すべき事項とその内容を述べよ。\n（２）鉄筋組立からコンクリート打設・締固め・養生に至る工程において、品質確保および安全管理上工夫すべき点と留意点を述べよ。\n（３）本業務を円滑に遂行するため、設計者・生コン工場・鉄筋/型枠施工業者等の関係者との調整方策について述べよ。",
+        fullText: "耐震基準の高度化等に伴い、鉄筋径の太径化や帯鉄筋・中間帯鉄筋の増量により過密配筋となった大型鉄筋コンクリート橋脚の施工において、担当責任者となった。鉄筋の輻輳部においてコンクリートの充填不良（ジャンカ・空隙）を防止し、所定の品質を確保する必要がある。以下の問いに答えよ。
+（１）施工計画および配合・材料選定段階で検討すべき事項とその内容を述べよ。
+（２）鉄筋組立からコンクリート打設・締固め・養生に至る工程において、品質確保および安全管理上工夫すべき点と留意点を述べよ。
+（３）本業務を円滑に遂行するため、設計者・生コン工場・鉄筋/型枠施工業者等の関係者との調整方策について述べよ。",
         hint: "（１）鉄筋間隔と粗骨材最大寸法の照査、3次元モデル（BIM/CIM）による鉄筋干渉チェック、高流動コンクリートや増粘剤一液型コンクリートの適用検討。（２）打設口・バイブレータ挿入経路の事前確保、打設リフト高さ・打重ね時間間隔の管理。（３）生コン工場との出荷間隔・スランプフロー管理協議、鉄筋組立精度の段階確認。"
       },
       {
@@ -1103,7 +1237,10 @@
         source: "令和4年度 0902鋼構造及びコンクリート 選択科目Ⅲ 準拠",
         maxChars: 1800,
         summary: "【0902 Ⅲ】鋼・コンクリート構造物の設計・施工・維持管理を通じたBIM/CIMの高度利活用",
-        fullText: "インフラ分野のDX推進の柱として、調査・設計から施工、維持管理に至る建設生産・管理システム全体で3次元モデル（BIM/CIM）を一貫して活用する取組みが進められている。鋼構造物およびコンクリート構造物においても、複雑な配筋干渉の解消や鋼部材の工場製作連携、さらには維持管理段階の損傷記録蓄積など大きな効果が期待される一方、実務への定着には課題がある。\n（１）鋼・コンクリート構造物のライフサイクル全体でBIM/CIMを高度に利活用するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。\n（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。\n（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
+        fullText: "インフラ分野のDX推進の柱として、調査・設計から施工、維持管理に至る建設生産・管理システム全体で3次元モデル（BIM/CIM）を一貫して活用する取組みが進められている。鋼構造物およびコンクリート構造物においても、複雑な配筋干渉の解消や鋼部材の工場製作連携、さらには維持管理段階の損傷記録蓄積など大きな効果が期待される一方、実務への定着には課題がある。
+（１）鋼・コンクリート構造物のライフサイクル全体でBIM/CIMを高度に利活用するにあたり、技術者としての立場で多面的な観点から３つの課題を抽出し、それぞれの観点を明記したうえで、課題の内容を示せ。
+（２）前問（１）で抽出した課題のうち最も重要と考える課題を１つ挙げ、その課題に対する複数の解決策を示せ。
+（３）前問（２）で示したすべての解決策を実行しても新たに生じうるリスクとそれへの対策について、専門技術を踏まえた考えを示せ。",
         hint: "観点例：①フロントローディングによる設計・施工連携（配筋・溶接ディテールの3次元照査と工場CAM連携）、②維持管理段階へのデータ継承（属性情報・点検履歴の標準化）、③受発注者のICT環境整備・人材育成とコスト負担。"
       },
 
@@ -1116,7 +1253,9 @@
         source: "ミニ演習（設問1特化・600字）",
         maxChars: 600,
         summary: "【設問1のみ】インフラ老朽化対策の「3つの観点と課題」を600字で記述せよ",
-        fullText: "【ミニ問題：制限目標 600字（原稿用紙1枚）】\nテーマ：「インフラ老朽化対策と持続可能なメンテナンス」\n本番の設問（１）のみを想定し、多面的な観点（例：技術面・人材面・制度/経済面など）を明記したうえで、３つの課題を簡潔かつ論理的に記述せよ。",
+        fullText: "【ミニ問題：制限目標 600字（原稿用紙1枚）】
+テーマ：「インフラ老朽化対策と持続可能なメンテナンス」
+本番の設問（１）のみを想定し、多面的な観点（例：技術面・人材面・制度/経済面など）を明記したうえで、３つの課題を簡潔かつ論理的に記述せよ。",
         hint: "構成目安：1課題あたり約180〜200字。「（１）〇〇の観点からの課題」と見出しを立て、現状→問題点→課題の順でまとめる。"
       },
       {
@@ -1127,7 +1266,9 @@
         source: "ミニ演習（設問3特化・400字）",
         maxChars: 400,
         summary: "【設問3のみ】AI・ドローン点検導入後に生じる「新たなリスクと対策」を400字で記述せよ",
-        fullText: "【ミニ問題：制限目標 400字】\nテーマ：「橋梁点検へのAI画像解析・ドローン導入」\n解決策としてAI画像解析やドローン点検を全面導入した場合に、新たに生じうる技術的リスク（2点程度）と、その具体的な対策を400字以内で記述せよ。",
+        fullText: "【ミニ問題：制限目標 400字】
+テーマ：「橋梁点検へのAI画像解析・ドローン導入」
+解決策としてAI画像解析やドローン点検を全面導入した場合に、新たに生じうる技術的リスク（2点程度）と、その具体的な対策を400字以内で記述せよ。",
         hint: "リスク例：①学習データ不足や狭隘部・逆光による微細ひび割れ・腐食の見落とし、②技術者の近接目視・打音検査スキルの喪失。対策：閾値設定と重要部位のハイブリッド点検、若手への技術伝承。"
       },
       {
@@ -1138,7 +1279,8 @@
         source: "ミニ演習（0902専門知識・400字）",
         maxChars: 400,
         summary: "【0902 Ⅱ-1】コンクリートの塩害劣化メカニズムと予防保全対策（400字）",
-        fullText: "【ミニ問題：制限目標 400字】\n沿岸部や凍結防止剤散布地域における鉄筋コンクリート構造物の「塩害」について、劣化のメカニズムを簡潔に説明したうえで、新設時または維持管理段階における有効な対策を2つ挙げて述べよ。",
+        fullText: "【ミニ問題：制限目標 400字】
+沿岸部や凍結防止剤散布地域における鉄筋コンクリート構造物の「塩害」について、劣化のメカニズムを簡潔に説明したうえで、新設時または維持管理段階における有効な対策を2つ挙げて述べよ。",
         hint: "メカニズム：塩化物イオン浸透→不動態皮膜破壊→鉄筋腐食・膨張→かぶりコンクリート剥離。対策：高炉セメント・フライアッシュ使用による緻密化、エポキシ樹脂塗装鉄筋、表面被覆工法・電気防食。"
       },
       {
@@ -1149,7 +1291,8 @@
         source: "ミニ演習（0902専門知識・400字）",
         maxChars: 400,
         summary: "【0902 Ⅱ-1】鋼橋の塗替え塗装における素地調整（1種ケレン等）の重要性と留意点（400字）",
-        fullText: "【ミニ問題：制限目標 400字】\n既設鋼橋の重防食塗装（C-5塗装系等）への塗替えにおいて、素地調整（特に1種ケレン：ブラスト処理）が塗膜耐久性に及ぼす重要性を説明し、現場施工時の品質・環境管理上の留意点を2つ挙げよ。",
+        fullText: "【ミニ問題：制限目標 400字】
+既設鋼橋の重防食塗装（C-5塗装系等）への塗替えにおいて、素地調整（特に1種ケレン：ブラスト処理）が塗膜耐久性に及ぼす重要性を説明し、現場施工時の品質・環境管理上の留意点を2つ挙げよ。",
         hint: "重要性：旧塗膜・さび・塩分を完全除去し適切な粗度（アンカーパターン）を付与することで付着性と防食寿命を最大化。留意点：循環式ブラスト等による粉じん・鉛等有害物質の飛散防止、素地調整後の発錆前（4時間以内等）の速やかな下塗り施工。"
       },
       {
@@ -1160,7 +1303,9 @@
         source: "ミニ演習（論文骨子作成・600字）",
         maxChars: 600,
         summary: "【骨子作成】「橋梁群の予防保全型アセットマネジメント」の論文全体骨子（600字）",
-        fullText: "【ミニ問題：制限目標 600字（論文骨子トレーニング）】\nテーマ：「鋼・コンクリート橋梁群の予防保全型メンテナンスへの転換」\n文章を完成させるのではなく、設問（１）課題3つ、（２）最重要課題と解決策3つ、（３）リスクと対策、の「論文骨子（見出し＋キーワード箇条書き）」を600字以内で組み立てよ。",
+        fullText: "【ミニ問題：制限目標 600字（論文骨子トレーニング）】
+テーマ：「鋼・コンクリート橋梁群の予防保全型メンテナンスへの転換」
+文章を完成させるのではなく、設問（１）課題3つ、（２）最重要課題と解決策3つ、（３）リスクと対策、の「論文骨子（見出し＋キーワード箇条書き）」を600字以内で組み立てよ。",
         hint: "本番試験最初の15分で行う「骨子メモ」の練習。課題と解決策の論理的整合性（課題Aに対して解決策A1〜A3が対応しているか）を意識する。"
       }
     ];
@@ -1170,14 +1315,15 @@
 
       const STORAGE_KEY_DRAFTS = "pe_construction_drafts_v1";
       const STORAGE_KEY_HISTORY = "pe_construction_history_v1";
-      const STORAGE_KEY_STATE = "pe_construction_state_v2";
+      const STORAGE_KEY_STATE = "pe_construction_state_v3";
       const STORAGE_KEY_CUSTOM_Q = "pe_construction_custom_questions_v1";
 
       let state = {
         mode: "past",
-        year: "ALL",
+        year: "R8",
         category: "ALL",
-        questionId: null
+        questionId: null,
+        darkMode: null // null = システム連動, true = ダーク, false = ライト
       };
 
       let customQuestions = [];
@@ -1207,6 +1353,7 @@
         qHintText: document.getElementById("qHintText"),
         questionPicker: document.getElementById("questionPicker"),
         essayEditor: document.getElementById("essayEditor"),
+        btnToggleTheme: document.getElementById("btnToggleTheme"),
         charCount: document.getElementById("charCount"),
         maxCharCount: document.getElementById("maxCharCount"),
         sheetCount: document.getElementById("sheetCount"),
@@ -1215,9 +1362,11 @@
         autosaveStatus: document.getElementById("autosaveStatus"),
         btnSaveHistory: document.getElementById("btnSaveHistory"),
         btnExportModal: document.getElementById("btnExportModal"),
-        // Web Import Modal
+        // PDF Upload & Import Modal
         webImportModal: document.getElementById("webImportModal"),
         closeWebImportModal: document.getElementById("closeWebImportModal"),
+        pdfFileInput: document.getElementById("pdfFileInput"),
+        pdfStatusText: document.getElementById("pdfStatusText"),
         impField: document.getElementById("impField"),
         impYear: document.getElementById("impYear"),
         impCategory: document.getElementById("impCategory"),
@@ -1251,9 +1400,17 @@
         }
       }
 
+      function applyTheme() {
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const isDark = state.darkMode !== null ? state.darkMode : prefersDark;
+        document.body.classList.toggle("dark-mode", isDark);
+        el.btnToggleTheme.setAttribute("aria-pressed", String(isDark));
+      }
+
       function init() {
         syncViewportLayout();
         loadFromStorage();
+        applyTheme();
         bindEvents();
         syncQuestionList(false);
       }
@@ -1281,6 +1438,10 @@
         } catch (e) {
           console.error("Storage load error:", e);
         }
+
+        // 年度初期値が未設定・不正ならR8にする
+        const validYears = ["R8", "R7", "R6", "R5", "R4", "ALL"];
+        if (!validYears.includes(state.year)) state.year = "R8";
 
         el.yearSelect.value = state.year;
         el.categorySelect.value = state.category;
@@ -1337,7 +1498,8 @@
       }
 
       function countEssayChars(text) {
-        return (text || "").replace(/\r?\n/g, "").length;
+        return (text || "").replace(/?
+/g, "").length;
       }
 
       function syncQuestionList(forceFirst) {
@@ -1347,9 +1509,9 @@
         if (filtered.length === 0) {
           el.qYearTag.textContent = "-";
           el.qBadge.textContent = "-";
-          el.qSummaryText.textContent = state.mode === "custom" ? "「Web取得」から問題を追加してください" : "該当する問題がありません";
+          el.qSummaryText.textContent = state.mode === "custom" ? "「PDF追加」から過去問を登録してください" : "該当する問題がありません";
           el.qFullText.textContent = state.mode === "custom"
-            ? "右上の「Web取得」ボタンから日本技術士会PDFの問題文を貼り付けて登録できます。"
+            ? "右上の「PDF追加」ボタンから過去問PDFをアップロードして登録できます。"
             : "年度や科目の絞り込み条件を変更してください。";
           el.qHintText.textContent = "-";
           el.btnDeleteCustom.classList.add("hidden");
@@ -1440,6 +1602,84 @@
         el.autosaveStatus.textContent = "保存中...";
         clearTimeout(saveTimer);
         saveTimer = setTimeout(saveDrafts, 300);
+      }
+
+      // PDF.js によるPDFテキスト自動抽出
+      async function extractTextFromPdfFile(file) {
+        if (!window.pdfjsLib) {
+          throw new Error("PDF解析ライブラリの読み込みに失敗しました。テキスト貼り付けをご利用ください。");
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = "";
+
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          const page = await pdf.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          let lastY = null;
+          let pageLines = [];
+          let currentLine = "";
+
+          for (const item of textContent.items) {
+            const str = item.str || "";
+            const y = item.transform ? item.transform[5] : null;
+            if (lastY !== null && y !== null && Math.abs(y - lastY) > 6) {
+              if (currentLine.trim()) pageLines.push(currentLine.trim());
+              currentLine = str;
+            } else {
+              currentLine += str;
+            }
+            if (y !== null) lastY = y;
+          }
+          if (currentLine.trim()) pageLines.push(currentLine.trim());
+          fullText += `--- ${pageNum}ページ目 ---
+` + pageLines.join("
+") + "
+
+";
+        }
+        return fullText.trim();
+      }
+
+      function autoGuessMetadataFromFilenameAndText(filename, text) {
+        const combined = filename + " " + text.slice(0, 300);
+        // 科目コード判定
+        const fieldMap = [
+          ["0901", "0901 土質及び基礎"],
+          ["0902", "0902 鋼構造及びコンクリート"],
+          ["0903", "0903 都市及び地方計画"],
+          ["0904", "0904 河川、砂防及び海岸・海洋"],
+          ["0905", "0905 港湾及び空港"],
+          ["0906", "0906 電力土木"],
+          ["0907", "0907 道路"],
+          ["0908", "0908 鉄道"],
+          ["0909", "0909 トンネル"],
+          ["0910", "0910 施工計画、施工設備及び積算"],
+          ["0911", "0911 建設環境"]
+        ];
+        for (const [code, label] of fieldMap) {
+          if (combined.includes(code)) {
+            el.impField.value = label;
+            break;
+          }
+        }
+        // 年度判定
+        const yearPatterns = [
+          [/令和\s*8|R0?8/i, "R8"],
+          [/令和\s*7|R0?7/i, "R7"],
+          [/令和\s*6|R0?6/i, "R6"],
+          [/令和\s*5|R0?5/i, "R5"],
+          [/令和\s*4|R0?4/i, "R4"],
+          [/令和\s*3|R0?3/i, "R3"],
+          [/令和\s*2|R0?2/i, "R2"],
+          [/令和\s*元|R0?1/i, "R1"]
+        ];
+        for (const [regex, val] of yearPatterns) {
+          if (regex.test(combined)) {
+            el.impYear.value = val;
+            break;
+          }
+        }
       }
 
       function createSnapshot(memoText) {
@@ -1557,7 +1797,8 @@
           "========================================",
           "",
           essay
-        ].join("\n");
+        ].join("
+");
       }
 
       function updateExportPreview() {
@@ -1605,6 +1846,14 @@
         if (window.visualViewport) {
           window.visualViewport.addEventListener("resize", syncViewportLayout);
         }
+
+        // ダークモード切替（電球アイコン）
+        el.btnToggleTheme.addEventListener("click", () => {
+          const isCurrentlyDark = document.body.classList.contains("dark-mode");
+          state.darkMode = !isCurrentlyDark;
+          applyTheme();
+          saveState();
+        });
 
         el.btnModePast.addEventListener("click", () => {
           saveDrafts();
@@ -1667,10 +1916,11 @@
         el.btnToggleDetail.addEventListener("click", toggleDetail);
         el.summaryRow.addEventListener("click", toggleDetail);
 
-        // Web取得・問題追加モーダル
+        // PDFアップロード・問題追加モーダル
         function openWebImport() {
           saveDrafts();
           el.importToast.textContent = "";
+          el.pdfStatusText.textContent = "";
           el.webImportModal.classList.remove("hidden");
         }
 
@@ -1678,6 +1928,39 @@
         el.btnDrawerWebImport.addEventListener("click", openWebImport);
         el.closeWebImportModal.addEventListener("click", () => {
           el.webImportModal.classList.add("hidden");
+        });
+
+        // PDF / TXT ファイルアップロード処理
+        el.pdfFileInput.addEventListener("change", async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+
+          el.pdfStatusText.textContent = `「${file.name}」を読み込み中...`;
+          try {
+            let extracted = "";
+            if (file.name.toLowerCase().endsWith(".txt") || file.type === "text/plain") {
+              extracted = await file.text();
+            } else {
+              extracted = await extractTextFromPdfFile(file);
+            }
+
+            if (!extracted) {
+              el.pdfStatusText.textContent = "テキストを抽出できませんでした（画像スキャンPDFの可能性があります）。";
+              return;
+            }
+
+            el.impFullText.value = extracted;
+            autoGuessMetadataFromFilenameAndText(file.name, extracted);
+            if (!el.impSummary.value.trim()) {
+              el.impSummary.value = file.name.replace(/\.(pdf|txt)$/i, "");
+            }
+            el.pdfStatusText.textContent = `抽出完了（${extracted.length.toLocaleString()}文字）。不要なページ・設問を削って登録してください。`;
+          } catch (err) {
+            console.error(err);
+            el.pdfStatusText.textContent = "読み込みエラー: " + (err.message || "PDF解析に失敗しました");
+          } finally {
+            el.pdfFileInput.value = "";
+          }
         });
 
         el.impCategory.addEventListener("change", () => {
@@ -1690,7 +1973,7 @@
         el.btnSaveCustomQuestion.addEventListener("click", () => {
           const fullText = el.impFullText.value.trim();
           if (!fullText) {
-            alert("問題文を入力（貼り付け）してください。");
+            alert("PDFをアップロードするか、問題文を入力してください。");
             return;
           }
           const field = el.impField.value;
@@ -1727,6 +2010,7 @@
           el.impSummary.value = "";
           el.impFullText.value = "";
           el.impHint.value = "";
+          el.pdfStatusText.textContent = "";
           el.webImportModal.classList.add("hidden");
         });
 
