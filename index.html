@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-title" content="技術士(建設部門) 論文対策App" />
+  <link rel="apple-touch-icon" sizes="180x180" id="appleTouchIcon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" id="favIcon" href="icon-192.png" />
   <title>技術士(建設部門) 論文対策App</title>
   <!-- PDF.js CDN (PDFアップロード時のテキスト自動抽出用・オフライン時はフォールバック) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -1408,7 +1410,195 @@
         el.btnFontPlus.classList.toggle("active", idx > 0);
       }
 
+
+      // Option B: 現代建設・万年筆（論文 × 建設バッジ × 橋梁 × 万年筆 × 原稿用紙）アイコン動的生成 (180x180 & 192x192 PNG)
+      function generateOptionBIcon(size) {
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const s = size / 180;
+        ctx.save();
+        ctx.scale(s, s);
+
+        // 1. 濃紺グラデーション背景（iOSアイコンはシステム側で角丸マスクされるため全面塗りつぶし）
+        const bgGrad = ctx.createLinearGradient(0, 0, 180, 180);
+        bgGrad.addColorStop(0, "#102854");
+        bgGrad.addColorStop(1, "#091836");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 180, 180);
+
+        // 微細な方眼グリッド背景アクセント
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+        ctx.lineWidth = 1;
+        for (let i = 18; i < 180; i += 18) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i, 180);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, i);
+          ctx.lineTo(180, i);
+          ctx.stroke();
+        }
+
+        // 2. 左上：原稿用紙フレーム（シアンブルー枠＋マス目）
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.6;
+        ctx.fillStyle = "rgba(15, 38, 82, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect(22, 22, 66, 74, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+        ctx.lineWidth = 1;
+        for (let gx = 33; gx < 88; gx += 11) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 24);
+          ctx.lineTo(gx, 94);
+          ctx.stroke();
+        }
+        for (let gy = 34; gy < 96; gy += 12) {
+          ctx.beginPath();
+          ctx.moveTo(24, gy);
+          ctx.lineTo(86, gy);
+          ctx.stroke();
+        }
+
+        // 3. 右上：タワークレーン（建設シンボル）
+        ctx.strokeStyle = "#93c5fd";
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        // マスト（縦柱）
+        ctx.strokeRect(131, 28, 9, 64);
+        // トラス斜材
+        ctx.lineWidth = 1.4;
+        for (let ty = 28; ty < 88; ty += 12) {
+          ctx.beginPath();
+          ctx.moveTo(131, ty);
+          ctx.lineTo(140, ty + 12);
+          ctx.stroke();
+        }
+        // ジブ（水平アーム）
+        ctx.lineWidth = 2.4;
+        ctx.strokeRect(102, 24, 58, 6);
+        // カウンターウェイト
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(150, 30, 9, 8);
+        // 吊りワイヤーとフック
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(111, 30);
+        ctx.lineTo(111, 47);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(111, 50, 3, 0, Math.PI * 1.3);
+        ctx.stroke();
+
+        // 4. 中央右〜左：アーチ橋シルエット（建設構造物）
+        const bridgeGrad = ctx.createLinearGradient(55, 68, 162, 102);
+        bridgeGrad.addColorStop(0, "#38bdf8");
+        bridgeGrad.addColorStop(1, "#0284c7");
+        ctx.strokeStyle = bridgeGrad;
+        ctx.lineWidth = 3.2;
+        // 橋桁（水平デッキ）
+        ctx.beginPath();
+        ctx.moveTo(64, 96);
+        ctx.lineTo(162, 96);
+        ctx.stroke();
+        // アーチリブ
+        ctx.beginPath();
+        ctx.moveTo(74, 96);
+        ctx.quadraticCurveTo(114, 62, 154, 96);
+        ctx.stroke();
+        // 垂直吊り材
+        ctx.lineWidth = 1.6;
+        [88, 101, 114, 127, 140].forEach((bx) => {
+          const t = (bx - 74) / 80;
+          const archY = (1 - t) * (1 - t) * 96 + 2 * (1 - t) * t * 62 + t * t * 96;
+          ctx.beginPath();
+          ctx.moveTo(bx, archY + 1);
+          ctx.lineTo(bx, 96);
+          ctx.stroke();
+        });
+
+        // 5. 斜めに配置された万年筆（論文執筆）
+        ctx.save();
+        ctx.translate(64, 60);
+        ctx.rotate(Math.PI / 4);
+        // ペン軸
+        ctx.fillStyle = "#e0f2fe";
+        ctx.beginPath();
+        ctx.roundRect(-6, -34, 12, 34, 2);
+        ctx.fill();
+        // クリップ・リング
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(-6, -6, 12, 4);
+        // ペン先（ニブ）
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.moveTo(-6, 0);
+        ctx.lineTo(6, 0);
+        ctx.lineTo(0, 18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        // ニブのスリットとハート穴
+        ctx.beginPath();
+        ctx.moveTo(0, 7);
+        ctx.lineTo(0, 17);
+        ctx.stroke();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(0, 7, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 6. 下部左：「論文」タイポグラフィ
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 41px -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText("論文", 24, 152);
+
+        // 7. 下部右：「建設」縦書きカプセルバッジ
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2.4;
+        ctx.fillStyle = "rgba(14, 116, 144, 0.28)";
+        ctx.beginPath();
+        ctx.roundRect(122, 112, 34, 46, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "800 17px -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("建", 139, 126);
+        ctx.fillText("設", 139, 145);
+
+        ctx.restore();
+        return canvas.toDataURL("image/png");
+      }
+
+      function applyAppIcon() {
+        try {
+          const icon180 = generateOptionBIcon(180);
+          const appleLink = document.getElementById("appleTouchIcon");
+          const favLink = document.getElementById("favIcon");
+          if (appleLink && icon180) appleLink.href = icon180;
+          if (favLink && icon180) favLink.href = icon180;
+        } catch (e) {
+          console.error("App icon generation error:", e);
+        }
+      }
+
       function init() {
+        applyAppIcon();
         syncViewportLayout();
         loadFromStorage();
         applyTheme();
