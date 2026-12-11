@@ -355,9 +355,9 @@
       background: var(--bg-main);
       color: #fbbf24;
       border: 1px solid var(--border);
-      border-radius: 6px;
-      width: 32px;
-      height: 30px;
+      border-radius: 4px;
+      width: 26px;
+      height: 24px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -373,8 +373,8 @@
     }
 
     .theme-toggle-btn svg {
-      width: 17px;
-      height: 17px;
+      width: 14px;
+      height: 14px;
       stroke: currentColor;
       fill: rgba(251, 191, 36, 0.22);
       stroke-width: 2;
@@ -393,8 +393,8 @@
       align-items: center;
       background: var(--bg-main);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 2px;
+      border-radius: 4px;
+      padding: 1px;
       gap: 2px;
       flex-shrink: 0;
     }
@@ -403,10 +403,10 @@
       border: none;
       background: transparent;
       color: var(--text-main);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
-      padding: 3px 6px;
-      border-radius: 4px;
+      padding: 2px 5px;
+      border-radius: 3px;
       cursor: pointer;
       white-space: nowrap;
       -webkit-tap-highlight-color: transparent;
@@ -419,8 +419,8 @@
     }
 
     .stats-group {
-      flex: 1;
-      min-width: 90px;
+      flex: 1 0 auto;
+      min-width: 115px;
     }
 
     .char-counter {
@@ -781,7 +781,7 @@
     </div>
   </header>
 
-  <nav class="snippet-bar" aria-label="骨子テンプレート挿入">
+  <nav class="snippet-bar" aria-label="骨子テンプレート挿入・表示設定">
     <button type="button" class="chip-btn" data-insert="　">字下げ</button>
     <button type="button" class="chip-btn" data-insert="１．現状と課題&#10;（１）">１．課題</button>
     <button type="button" class="chip-btn" data-insert="２．最も重要な課題と解決策&#10;（１）最も重要な課題&#10;　">２．解決策</button>
@@ -789,6 +789,18 @@
     <button type="button" class="chip-btn" data-insert="４．業務遂行上の留意点・要件&#10;（１）技術者倫理の観点&#10;　">４．留意点</button>
     <button type="button" class="chip-btn" data-insert="・">・</button>
     <button type="button" class="chip-btn" data-insert="「」">「」</button>
+    <div class="spacer"></div>
+    <button type="button" class="theme-toggle-btn" id="btnToggleTheme" title="ダークモードON/OFF切替" aria-label="ダークモードON/OFF切替">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 18h6" />
+        <path d="M10 22h4" />
+        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+      </svg>
+    </button>
+    <div class="font-scale-group" role="group" aria-label="文字サイズ変更">
+      <button type="button" class="font-scale-btn active" id="btnFontDef" title="標準サイズに戻す">def</button>
+      <button type="button" class="font-scale-btn" id="btnFontPlus" title="文字サイズを大きくする">+</button>
+    </div>
   </nav>
 
   <main class="editor-container">
@@ -803,23 +815,9 @@
   </main>
 
   <footer class="bottom-bar">
-    <button type="button" class="theme-toggle-btn" id="btnToggleTheme" title="ダークモードON/OFF切替" aria-label="ダークモードON/OFF切替">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 18h6" />
-        <path d="M10 22h4" />
-        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
-      </svg>
-    </button>
-
-    <div class="font-scale-group" role="group" aria-label="文字サイズ変更">
-      <button type="button" class="font-scale-btn active" id="btnFontDef" title="標準サイズに戻す">def</button>
-      <button type="button" class="font-scale-btn" id="btnFontPlus" title="文字サイズを大きくする">+</button>
-    </div>
-
     <div class="stats-group">
       <div class="char-counter">
         <strong id="charCount">0</strong> / <span id="maxCharCount">1800</span>字
-        <span class="sheet-count">(<span id="sheetCount">0.0</span> / <span id="maxSheetCount">3.0</span>枚)</span>
       </div>
       <div class="progress-track" aria-hidden="true">
         <div class="progress-fill" id="progressFill"></div>
@@ -1326,8 +1324,6 @@
         btnFontPlus: document.getElementById("btnFontPlus"),
         charCount: document.getElementById("charCount"),
         maxCharCount: document.getElementById("maxCharCount"),
-        sheetCount: document.getElementById("sheetCount"),
-        maxSheetCount: document.getElementById("maxSheetCount"),
         progressFill: document.getElementById("progressFill"),
         autosaveStatus: document.getElementById("autosaveStatus"),
         btnSaveHistory: document.getElementById("btnSaveHistory"),
@@ -1560,7 +1556,6 @@
         el.btnDeleteCustom.classList.toggle("hidden", q.mode !== "custom");
 
         el.maxCharCount.textContent = q.maxChars;
-        el.maxSheetCount.textContent = sheets;
 
         el.essayEditor.value = drafts[q.id] || "";
         updateCharCounter();
@@ -1577,11 +1572,9 @@
         const q = getCurrentQuestion();
         const maxChars = q ? q.maxChars : 1800;
         const count = countEssayChars(el.essayEditor.value);
-        const sheets = (count / 600).toFixed(1);
         const ratio = Math.min((count / maxChars) * 100, 100);
 
         el.charCount.textContent = count;
-        el.sheetCount.textContent = sheets;
         el.progressFill.style.width = `${ratio}%`;
 
         const counterParent = el.charCount.parentElement;
