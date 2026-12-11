@@ -334,14 +334,14 @@
     .bottom-bar {
       background: var(--bg-surface);
       border-top: 1px solid var(--border);
-      padding-top: 6px;
-      padding-bottom: calc(6px + var(--safe-bottom) * 0.45);
-      padding-left: calc(10px + var(--safe-left));
-      padding-right: calc(10px + var(--safe-right));
+      padding-top: 5px;
+      padding-bottom: calc(5px + var(--safe-bottom) * 0.45);
+      padding-left: calc(8px + var(--safe-left));
+      padding-right: calc(8px + var(--safe-right));
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
       overflow-x: auto;
       scrollbar-width: none;
@@ -419,14 +419,14 @@
     }
 
     .stats-group {
-      flex: 1 0 auto;
-      min-width: 115px;
+      flex: 1 1 auto;
+      min-width: 72px;
     }
 
     .char-counter {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-main);
-      margin-bottom: 3px;
+      margin-bottom: 2px;
       white-space: nowrap;
     }
 
@@ -466,12 +466,12 @@
     .action-group {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       flex-shrink: 0;
     }
 
     .autosave-indicator {
-      font-size: 10px;
+      font-size: 9.5px;
       color: var(--text-muted);
       white-space: nowrap;
     }
@@ -480,10 +480,10 @@
       background: var(--bg-main);
       color: var(--text-main);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 12px;
+      border-radius: 5px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 5px 8px;
+      padding: 4px 7px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -781,7 +781,7 @@
     </div>
   </header>
 
-  <nav class="snippet-bar" aria-label="骨子テンプレート挿入・表示設定">
+  <nav class="snippet-bar" aria-label="骨子テンプレート挿入">
     <button type="button" class="chip-btn" data-insert="　">字下げ</button>
     <button type="button" class="chip-btn" data-insert="１．現状と課題&#10;（１）">１．課題</button>
     <button type="button" class="chip-btn" data-insert="２．最も重要な課題と解決策&#10;（１）最も重要な課題&#10;　">２．解決策</button>
@@ -789,18 +789,6 @@
     <button type="button" class="chip-btn" data-insert="４．業務遂行上の留意点・要件&#10;（１）技術者倫理の観点&#10;　">４．留意点</button>
     <button type="button" class="chip-btn" data-insert="・">・</button>
     <button type="button" class="chip-btn" data-insert="「」">「」</button>
-    <div class="spacer"></div>
-    <button type="button" class="theme-toggle-btn" id="btnToggleTheme" title="ダークモードON/OFF切替" aria-label="ダークモードON/OFF切替">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 18h6" />
-        <path d="M10 22h4" />
-        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
-      </svg>
-    </button>
-    <div class="font-scale-group" role="group" aria-label="文字サイズ変更">
-      <button type="button" class="font-scale-btn active" id="btnFontDef" title="標準サイズに戻す">def</button>
-      <button type="button" class="font-scale-btn" id="btnFontPlus" title="文字サイズを大きくする">+</button>
-    </div>
   </nav>
 
   <main class="editor-container">
@@ -815,9 +803,22 @@
   </main>
 
   <footer class="bottom-bar">
+    <button type="button" class="theme-toggle-btn" id="btnToggleTheme" title="ダークモードON/OFF切替" aria-label="ダークモードON/OFF切替">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 18h6" />
+        <path d="M10 22h4" />
+        <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+      </svg>
+    </button>
+
+    <div class="font-scale-group" role="group" aria-label="文字サイズ変更">
+      <button type="button" class="font-scale-btn active" id="btnFontDef" title="標準サイズに戻す">def</button>
+      <button type="button" class="font-scale-btn" id="btnFontPlus" title="文字サイズを大きくする">+</button>
+    </div>
+
     <div class="stats-group">
       <div class="char-counter">
-        <strong id="charCount">0</strong> / <span id="maxCharCount">1800</span>字
+        <strong id="charCount">0</strong>/<span id="maxCharCount">1800</span>字
       </div>
       <div class="progress-track" aria-hidden="true">
         <div class="progress-fill" id="progressFill"></div>
