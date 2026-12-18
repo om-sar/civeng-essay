@@ -6,10 +6,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="theme-color" content="#000000" />
-  <meta name="apple-mobile-web-app-title" content="技術士(建設部門) 論文対策App" />
+  <meta name="apple-mobile-web-app-title" content="技術士論文対策" />
   <link rel="apple-touch-icon" sizes="180x180" id="appleTouchIcon" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" id="favIcon" href="icon-192.png" />
-  <title>技術士(建設部門) 論文対策App</title>
+  <title>技術士論文対策</title>
   <!-- PDF.js CDN (PDFアップロード時のテキスト自動抽出用・オフライン時はフォールバック) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
@@ -619,6 +619,70 @@
       flex-wrap: wrap;
     }
 
+
+    .detected-panel {
+      background: var(--bg-main);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .detected-panel.hidden {
+      display: none;
+    }
+    .detected-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+    body.light-mode .detected-header {
+      color: var(--accent);
+    }
+    .detected-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .detected-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .detected-item.active {
+      border-color: var(--accent);
+      background: rgba(37, 99, 235, 0.16);
+    }
+    .detected-item-label {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .detected-item-badge {
+      background: #0284c7;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
     .pdf-status-text {
       font-size: 11.5px;
       color: var(--accent);
@@ -854,6 +918,13 @@
             </label>
           </div>
           <div id="pdfStatusText" class="pdf-status-text"></div>
+          <div id="detectedQuestionsPanel" class="detected-panel hidden">
+            <div class="detected-header">
+              <span id="detectedCountText">自動検出された設問</span>
+              <button type="button" class="action-btn primary" id="btnBatchImportAll" style="font-size:11px;padding:4px 8px;">全件一括登録</button>
+            </div>
+            <div id="detectedQuestionsList" class="detected-list"></div>
+          </div>
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:2px; border-top:1px solid var(--border); padding-top:6px;">
             <span style="font-size:11px; color:var(--text-muted);">未ダウンロードの場合：</span>
             <a href="https://www.engineer.or.jp/c_categories/index02022229.html" target="_blank" rel="noopener noreferrer" style="font-size:11.5px; color:var(--accent); font-weight:600;">技術士会 09建設部門 過去問一覧 ↗</a>
@@ -1336,6 +1407,10 @@
         closeWebImportModal: document.getElementById("closeWebImportModal"),
         pdfFileInput: document.getElementById("pdfFileInput"),
         pdfStatusText: document.getElementById("pdfStatusText"),
+        detectedQuestionsPanel: document.getElementById("detectedQuestionsPanel"),
+        detectedCountText: document.getElementById("detectedCountText"),
+        detectedQuestionsList: document.getElementById("detectedQuestionsList"),
+        btnBatchImportAll: document.getElementById("btnBatchImportAll"),
         impField: document.getElementById("impField"),
         impYear: document.getElementById("impYear"),
         impCategory: document.getElementById("impCategory"),
@@ -1828,23 +1903,37 @@
         return fullText.trim();
       }
 
+      let detectedPdfQuestions = [];
+
+      function normalizeRomanAndHyphens(str) {
+        return (str || "")
+          .replace(/[‐‑‒–—―ー−]/g, "-")
+          .replace(/Ⅲ/g, "III")
+          .replace(/Ⅱ/g, "II")
+          .replace(/Ⅰ/g, "I")
+          .replace(/１/g, "1").replace(/２/g, "2").replace(/３/g, "3").replace(/４/g, "4")
+          .replace(/５/g, "5").replace(/６/g, "6").replace(/７/g, "7").replace(/８/g, "8")
+          .replace(/９/g, "9").replace(/０/g, "0");
+      }
+
       function autoGuessMetadataFromFilenameAndText(filename, text) {
-        const combined = filename + " " + text.slice(0, 300);
-        const fieldMap = [
-          ["0901", "0901 土質及び基礎"],
-          ["0902", "0902 鋼構造及びコンクリート"],
-          ["0903", "0903 都市及び地方計画"],
-          ["0904", "0904 河川、砂防及び海岸・海洋"],
-          ["0905", "0905 港湾及び空港"],
-          ["0906", "0906 電力土木"],
-          ["0907", "0907 道路"],
-          ["0908", "0908 鉄道"],
-          ["0909", "0909 トンネル"],
-          ["0910", "0910 施工計画、施工設備及び積算"],
-          ["0911", "0911 建設環境"]
+        const combined = filename + " " + text.slice(0, 600);
+        // 0902 や 9-2 などの表記ゆれに対応
+        const fieldRules = [
+          [/0?9[-ー―]?\s*0?1|土質及び基礎/, "0901 土質及び基礎"],
+          [/0?9[-ー―]?\s*0?2|鋼構造及びコンクリート/, "0902 鋼構造及びコンクリート"],
+          [/0?9[-ー―]?\s*0?3|都市及び地方計画/, "0903 都市及び地方計画"],
+          [/0?9[-ー―]?\s*0?4|河川、砂防及び海岸/, "0904 河川、砂防及び海岸・海洋"],
+          [/0?9[-ー―]?\s*0?5|港湾及び空港/, "0905 港湾及び空港"],
+          [/0?9[-ー―]?\s*0?6|電力土木/, "0906 電力土木"],
+          [/0?9[-ー―]?\s*0?7|道路/, "0907 道路"],
+          [/0?9[-ー―]?\s*0?8|鉄道/, "0908 鉄道"],
+          [/0?9[-ー―]?\s*0?9|トンネル/, "0909 トンネル"],
+          [/0?9[-ー―]?\s*10|施工計画、施工設備/, "0910 施工計画、施工設備及び積算"],
+          [/0?9[-ー―]?\s*11|建設環境/, "0911 建設環境"]
         ];
-        for (const [code, label] of fieldMap) {
-          if (combined.includes(code)) {
+        for (const [regex, label] of fieldRules) {
+          if (regex.test(combined)) {
             el.impField.value = label;
             break;
           }
@@ -1865,6 +1954,150 @@
             break;
           }
         }
+      }
+
+      function buildAutoTitle(qNumDisplay, bodyText) {
+        // 重要キーワード優先抽出
+        const kwList = [
+          "BIM/CIM", "i-Construction", "性能規定化", "カーボンニュートラル", "脱炭素",
+          "アルカリシリカ反応", "塩害", "凍害", "中性化", "疲労き裂", "耐候性鋼",
+          "高性能鋼", "複合(合成・混合)構造", "複合構造", "機械式継手", "機械式接手",
+          "スランプフロー", "JIS A 5308", "マスコンクリート", "高力ボルト摩擦接合",
+          "既設構造物", "新設プロジェクト", "耐震補強", "予防保全", "維持管理",
+          "生産性向上", "流域治水", "インフラ老朽化", "働き方改革"
+        ];
+        const compact = bodyText.replace(/\s+/g, " ").replace(/---.*?---/g, "").trim();
+        const found = [];
+        for (const kw of kwList) {
+          if (compact.includes(kw) && !found.includes(kw)) {
+            found.push(kw);
+          }
+          if (found.length >= 2) break;
+        }
+        if (found.length > 0) {
+          return `${qNumDisplay} ${found.join("・")}`;
+        }
+        // カギ括弧内の語句があれば抽出
+        const quoteMatch = compact.match(/「([^」]{2,18})」/);
+        if (quoteMatch) {
+          return `${qNumDisplay} ${quoteMatch[1]}`;
+        }
+        // 括弧書きを削って先頭32文字
+        const cleaned = compact.replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "").replace(/^[-・\s]+/, "");
+        const snippet = cleaned.slice(0, 32) + (cleaned.length > 32 ? "..." : "");
+        return `${qNumDisplay} ${snippet}`;
+      }
+
+      function parseQuestionsFromPdfText(rawText) {
+        // ページ区切り・ヘッダ・フッタ行を軽くクリーニング
+        const cleanedLines = rawText
+          .split(/\r?\n/)
+          .filter((line) => {
+            const t = line.trim();
+            if (/^---\s*\d+ページ目\s*---$/.test(t)) return false;
+            if (/^R\d+\s*\d+[-ー―]?\d*\s*【/.test(t)) return false;
+            return true;
+          });
+
+        // 設問見出しの開始位置を検出 (例: Ⅱ-1-1, II-1-2, Ⅱ-2-1, Ⅲ-1, I-1 など)
+        const headingRegex = /^\s*(III|II|I|Ⅲ|Ⅱ|Ⅰ)\s*[-‐‑‒–—―ー−]\s*(\d)(?:\s*[-‐‑‒–—―ー−]\s*(\d))?\s*(.*)$/;
+        const sections = [];
+        let current = null;
+
+        for (const line of cleanedLines) {
+          const normLine = normalizeRomanAndHyphens(line);
+          const m = normLine.match(headingRegex);
+          if (m) {
+            const secRoman = m[1]; // III, II, I
+            const sub1 = m[2];
+            const sub2 = m[3]; // optional
+            const rest = (m[4] || "").trim();
+
+            // 「Ⅱ-1 次の4設問のうち...」のような説明見出し行は個別設問と区別する
+            if (secRoman === "II" && !sub2 && (rest.startsWith("次の") || rest === "")) {
+              continue;
+            }
+
+            if (current) {
+              sections.push(current);
+            }
+
+            const dispRoman = secRoman === "III" ? "Ⅲ" : secRoman === "II" ? "Ⅱ" : "Ⅰ";
+            const qNumDisplay = sub2 ? `${dispRoman}-${sub1}-${sub2}` : `${dispRoman}-${sub1}`;
+            let category = "Ⅲ";
+            let maxChars = 1800;
+            if (secRoman === "I") {
+              category = "Ⅰ";
+              maxChars = 1800;
+            } else if (secRoman === "II" && sub1 === "1") {
+              category = "Ⅱ-1";
+              maxChars = 600;
+            } else if (secRoman === "II" && sub1 === "2") {
+              category = "Ⅱ-2";
+              maxChars = 1200;
+            } else if (secRoman === "III") {
+              category = "Ⅲ";
+              maxChars = 1800;
+            }
+
+            current = {
+              qNumDisplay,
+              category,
+              maxChars,
+              lines: rest ? [rest] : []
+            };
+          } else if (current) {
+            current.lines.push(line);
+          }
+        }
+        if (current) sections.push(current);
+
+        // 各設問のテキスト整形とタイトル生成
+        return sections
+          .map((sec) => {
+            const body = sec.lines.join("\n").trim();
+            return {
+              qNumDisplay: sec.qNumDisplay,
+              category: sec.category,
+              maxChars: sec.maxChars,
+              summary: buildAutoTitle(sec.qNumDisplay, body),
+              fullText: `${sec.qNumDisplay} ${body}`.trim()
+            };
+          })
+          .filter((sec) => sec.fullText.length >= 25);
+      }
+
+      function renderDetectedQuestionsPanel(questions) {
+        detectedPdfQuestions = questions;
+        el.detectedQuestionsList.innerHTML = "";
+        if (!questions || questions.length === 0) {
+          el.detectedQuestionsPanel.classList.add("hidden");
+          return;
+        }
+        el.detectedQuestionsPanel.classList.remove("hidden");
+        el.detectedCountText.textContent = `自動検出: ${questions.length}設問（タップでフォームに反映）`;
+
+        questions.forEach((q, idx) => {
+          const item = document.createElement("div");
+          item.className = "detected-item" + (idx === 0 ? " active" : "");
+          item.innerHTML = `<span class="detected-item-badge">${escapeHtml(q.category)}</span><span class="detected-item-label">${escapeHtml(q.summary)}</span>`;
+          item.addEventListener("click", () => {
+            document.querySelectorAll(".detected-item").forEach((n) => n.classList.remove("active"));
+            item.classList.add("active");
+            el.impCategory.value = q.category;
+            el.impMaxChars.value = String(q.maxChars);
+            el.impSummary.value = q.summary;
+            el.impFullText.value = q.fullText;
+          });
+          el.detectedQuestionsList.appendChild(item);
+        });
+
+        // 最初の1件をフォームへ自動反映
+        const first = questions[0];
+        el.impCategory.value = first.category;
+        el.impMaxChars.value = String(first.maxChars);
+        el.impSummary.value = first.summary;
+        el.impFullText.value = first.fullText;
       }
 
       function createSnapshot(memoText) {
@@ -2123,6 +2356,7 @@
           saveDrafts();
           el.importToast.textContent = "";
           el.pdfStatusText.textContent = "";
+          el.detectedQuestionsPanel.classList.add("hidden");
           el.webImportModal.classList.remove("hidden");
           applyFontScale();
         }
@@ -2152,12 +2386,19 @@
               return;
             }
 
-            el.impFullText.value = extracted;
             autoGuessMetadataFromFilenameAndText(file.name, extracted);
-            if (!el.impSummary.value.trim()) {
-              el.impSummary.value = file.name.replace(/\.(pdf|txt)$/i, "");
+            const parsedList = parseQuestionsFromPdfText(extracted);
+            if (parsedList.length > 0) {
+              renderDetectedQuestionsPanel(parsedList);
+              el.pdfStatusText.textContent = `抽出＆自動分割完了！${parsedList.length}設問を検出しました。「全件一括登録」または1問ずつ編集して登録できます。`;
+            } else {
+              renderDetectedQuestionsPanel([]);
+              el.impFullText.value = extracted;
+              if (!el.impSummary.value.trim()) {
+                el.impSummary.value = buildAutoTitle(el.impCategory.value, extracted);
+              }
+              el.pdfStatusText.textContent = `抽出完了（${extracted.length.toLocaleString()}文字）。不要な箇所を削って登録してください。`;
             }
-            el.pdfStatusText.textContent = `抽出完了（${extracted.length.toLocaleString()}文字）。不要なページ・設問を削って登録してください。`;
           } catch (err) {
             console.error(err);
             el.pdfStatusText.textContent = "読み込みエラー: " + (err.message || "PDF解析に失敗しました");
@@ -2171,6 +2412,48 @@
           if (cat === "Ⅰ" || cat === "Ⅲ") el.impMaxChars.value = "1800";
           else if (cat === "Ⅱ-2") el.impMaxChars.value = "1200";
           else if (cat === "Ⅱ-1") el.impMaxChars.value = "600";
+        });
+
+        el.btnBatchImportAll.addEventListener("click", () => {
+          if (!detectedPdfQuestions || detectedPdfQuestions.length === 0) return;
+          const field = el.impField.value;
+          const year = el.impYear.value;
+          const baseTs = Date.now();
+          let firstNewId = null;
+
+          // 逆順でunshiftして元の順番(Ⅱ-1-1→Ⅲ-2)を保つ
+          for (let i = detectedPdfQuestions.length - 1; i >= 0; i--) {
+            const q = detectedPdfQuestions[i];
+            const id = `custom-${baseTs}-${i}`;
+            if (i === 0) firstNewId = id;
+            customQuestions.unshift({
+              id,
+              mode: "custom",
+              year,
+              category: q.category,
+              source: `${year} ${field} 選択科目${q.category}`,
+              maxChars: q.maxChars,
+              summary: q.summary,
+              fullText: q.fullText,
+              hint: "PDFから自動検出・一括登録"
+            });
+          }
+
+          saveCustomQuestions();
+          state.mode = "custom";
+          state.category = "ALL";
+          el.categorySelect.value = "ALL";
+          updateModeButtons();
+          state.questionId = firstNewId;
+          syncQuestionList(false);
+
+          el.impSummary.value = "";
+          el.impFullText.value = "";
+          el.impHint.value = "";
+          el.pdfStatusText.textContent = "";
+          el.detectedQuestionsPanel.classList.add("hidden");
+          detectedPdfQuestions = [];
+          el.webImportModal.classList.add("hidden");
         });
 
         el.btnSaveCustomQuestion.addEventListener("click", () => {
